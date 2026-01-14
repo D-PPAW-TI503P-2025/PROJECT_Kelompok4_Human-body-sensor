@@ -1,0 +1,17 @@
+CREATE DATABASE sensor_ruangan;
+USE sensor_ruangan;
+
+CREATE TABLE users (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    username VARCHAR(50) NOT NULL,
+    password VARCHAR(255) NOT NULL
+);
+
+CREATE TABLE riwayat_deteksi (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    waktu DATETIME NOT NULL,
+    jumlah_total INT NOT NULL
+);
+
+INSERT INTO users (username, password)
+VALUES ('admin', 'admin123');
