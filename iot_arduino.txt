@@ -1,0 +1,73 @@
+#include <WiFi.h>
+#include <HTTPClient.h>
+
+const char* ssid = "notesa";
+const char* password = "tesa1234";
+const char* apiUrl = "http://10.211.75.101:3000/api/orang-masuk";
+
+const int pirPin = 12;
+const int ledPin = 14;
+
+bool sudahKirim = false;
+unsigned long waktuTerakhirGerakan = 0;
+unsigned long waktuLedNyala = 0;
+const unsigned long durasiLed = 500; // LED nyala 0.5 detik saja
+const unsigned long cooldown = 2000; // cooldown 2 detik
+
+void setup() {
+  pinMode(pirPin, INPUT);
+  pinMode(ledPin, OUTPUT);
+  Serial.begin(115200);
+
+  WiFi.begin(ssid, password);
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(500);
+    Serial.print(".");
+  }
+  Serial.println("\nWiFi OK");
+
+  // Kalibrasi PIR: minimal 10 detik
+  Serial.println("Kalibrasi PIR (10 detik)...");
+  delay(10000);
+  Serial.println("Siap!");
+}
+
+void kirimKeServer() {
+  if (WiFi.status() != WL_CONNECTED) return;
+
+  HTTPClient http;
+  http.begin(apiUrl);
+  http.addHeader("Content-Type", "application/json");
+  int kode = http.POST("{\"deteksi\":\"gerakan\"}");
+  http.end();
+  Serial.println(kode > 0 ? "✅ Kirim sukses" : "❌ Gagal");
+}
+
+void loop() {
+  unsigned long sekarang = millis();
+
+  // Baca sensor SETIAP saat (tanpa delay)
+  if (digitalRead(pirPin) == HIGH) {
+    waktuTerakhirGerakan = sekarang;
+
+    if (!sudahKirim) {
+      sudahKirim = true;
+      Serial.println("🏃 Gerakan terdeteksi!");
+      kirimKeServer();
+      waktuLedNyala = sekarang;
+      digitalWrite(ledPin, HIGH);
+    }
+  }
+
+  // Matikan LED setelah 0.5 detik (tanpa delay)
+  if (digitalRead(ledPin) == HIGH && (sekarang - waktuLedNyala >= durasiLed)) {
+    digitalWrite(ledPin, LOW);
+  }
+
+  // Reset status setelah cooldown
+  if (sudahKirim && (sekarang - waktuTerakhirGerakan >= cooldown)) {
+    sudahKirim = false;
+  }
+
+  // Tidak ada delay(100) — loop jalan secepat mungkin!
+}
