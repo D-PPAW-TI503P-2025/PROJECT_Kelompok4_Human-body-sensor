@@ -1,0 +1,162 @@
+<!-- public/dashboard.html -->
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Sistem Deteksi Masuk Ruangan</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f0f4f8;
+            margin: 0;
+            padding: 0;
+        }
+
+        header {
+            background: #485C91;
+            color: white;
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .container {
+            padding: 2rem;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 2rem;
+        }
+
+        .card {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            flex: 1;
+            min-width: 280px;
+        }
+
+        h2 {
+            color: #485C91;
+            margin-top: 0;
+        }
+
+        .status {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #485C91;
+            text-align: center;
+            margin: 1rem 0;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+        }
+
+        th,
+        td {
+            padding: 0.5rem;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+
+        th {
+            background: #f8f9fa;
+        }
+
+        .logout-btn {
+            background: #dc3545;
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        .logout-btn:hover {
+            background: #c82333;
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <h1>Sistem Deteksi Masuk Ruangan</h1>
+        <button class="logout-btn" onclick="logout()">Logout</button>
+    </header>
+
+    <div class="container">
+        <div class="card">
+            <h2>Jumlah Orang Masuk</h2>
+            <div class="status" id="totalOrang">0</div>
+            <p>Total hari ini</p>
+        </div>
+
+        <div class="card">
+            <h2>Riwayat Masuk Terbaru</h2>
+            <table id="riwayatTable">
+                <thead>
+                    <tr>
+                        <th>No</th>
+                        <th>Waktu</th>
+                        <th>Jumlah</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td colspan="3" style="text-align:center;">Memuat...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        async function loadData() {
+            try {
+                const res = await fetch('/api/data');
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const data = await res.json();
+
+                document.getElementById('totalOrang').textContent = data.total || 0;
+
+                const tbody = document.querySelector('#riwayatTable tbody');
+                const riwayat = Array.isArray(data.riwayat) ? data.riwayat : [];
+
+                if (riwayat.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="3" style="text-align:center;">Belum ada data</td></tr>`;
+                } else {
+                    tbody.innerHTML = riwayat.map(item => `
+            <tr>
+              <td>${item.id}</td>
+              <td>${item.waktu}</td>
+              <td>${item.jumlah}</td>
+            </tr>
+          `).join('');
+                }
+            } catch (err) {
+                console.error("Gagal muat data:", err);
+                document.getElementById('totalOrang').textContent = '–';
+                document.querySelector('#riwayatTable tbody').innerHTML =
+                    `<tr><td colspan="3" style="text-align:center;color:red;">Error memuat data</td></tr>`;
+            }
+        }
+
+        function logout() {
+            fetch('/api/logout').finally(() => {
+                window.location.href = '/';
+            });
+        }
+
+        // Muat data setiap 3 detik
+        setInterval(loadData, 3000);
+        loadData();
+    </script>
+</body>
+
+</html>
